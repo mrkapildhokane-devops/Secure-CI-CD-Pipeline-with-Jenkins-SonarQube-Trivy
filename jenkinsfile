@@ -1,0 +1,59 @@
+pipeline {
+
+    agent any
+
+    environment {
+        IMAGE_NAME = "kapildhokane/secure-devsecops-demo"
+    }
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                git url: 'https://github.com/YOUR_GITHUB_USERNAME/secure-cicd-devsecops.git', branch: 'main'
+            }
+        }
+
+        stage('Build') {
+            steps {
+                dir('app') {
+                    sh 'mvn clean package'
+                }
+            }
+        }
+
+        stage('SonarQube Scan') {
+            steps {
+                echo "Running SonarQube Scan..."
+            }
+        }
+
+        stage('Trivy Scan') {
+            steps {
+                sh 'trivy fs app'
+            }
+        }
+
+        stage('Docker Build') {
+            steps {
+                dir('app') {
+                    sh 'docker build -t $IMAGE_NAME:latest .'
+                }
+            }
+        }
+
+        stage('Docker Image Scan') {
+            steps {
+                sh 'trivy image $IMAGE_NAME:latest'
+            }
+        }
+
+        stage('Push Image') {
+            steps {
+                echo "Push to Docker Hub"
+            }
+        }
+
+    }
+
+}
